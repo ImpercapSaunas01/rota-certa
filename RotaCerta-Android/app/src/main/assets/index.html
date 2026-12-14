@@ -7,7 +7,7 @@
 <title>Rota Certa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'">
 <style>
 /* VOICE: ferramenta de trabalho, direta, usada com uma mão na rua.
    IDEA: app de entrega de verdade: barra de abas, mapa como tela principal, romaneio em cartões.
@@ -108,6 +108,7 @@ textarea{min-height:170px;resize:vertical;font-size:14px;line-height:1.5}
     </div>
     <button class="btn go" id="calc" type="button" data-t="calc"></button>
     <p class="hint" id="calcMsg" role="status"></p>
+    <p class="hint" id="offS1"></p>
   </div>
 
 <style>
@@ -180,6 +181,9 @@ ol.list{list-style:none;margin:0;padding:0}
 <style>
 #vMapa{position:absolute;inset:0;max-width:none;padding:0}
 #lmap{position:absolute;inset:0;background:#dfe4ea;z-index:0}
+.pin{width:28px;height:28px;cursor:pointer}
+.offs{font-size:12.5px;color:var(--mute);padding:0 16px 10px}
+.offs.ok{color:var(--grn)}
 #smap{position:absolute;inset:0;width:100%;height:100%;background:var(--asf)}
 .mnote{position:absolute;top:10px;left:10px;right:10px;z-index:5;font-size:12.5px;background:#1b2430e6;color:#fff;border-radius:10px;padding:6px 10px;text-align:center}
 .pin{background:var(--yel);color:#1b2430;border:2px solid #1b2430;border-radius:50%;display:grid!important;place-items:center;font:800 13px Archivo,sans-serif;box-shadow:0 2px 4px #0005}
@@ -200,7 +204,7 @@ ol.list{list-style:none;margin:0;padding:0}
 <section class="view" id="vMapa" hidden aria-label="Mapa">
   <div id="lmap"></div><svg id="smap" hidden></svg>
   <div class="mnote" id="mapNote" hidden></div>
-  <div class="bs" id="bs"><button class="hd" id="bsH" type="button" aria-expanded="false" data-ta="list"><i></i></button><div class="pk" id="bsPk"></div><div class="ls"><ol class="list" id="bsList"></ol></div></div>
+  <div class="bs" id="bs"><button class="hd" id="bsH" type="button" aria-expanded="false" data-ta="list"><i></i></button><div class="pk" id="bsPk"></div><div class="offs" id="offS2"></div><div class="ls"><ol class="list" id="bsList"></ol></div></div>
 </section>
 
 <style>
@@ -337,11 +341,9 @@ table.dt{width:100%;border-collapse:collapse;font-size:14px}
 <div class="sosov" id="sosov" hidden role="alertdialog" aria-modal="true"></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 {
-const APP_VER='2.1',REPO='ImpercapSaunas01/rota-certa',SITE='https://impercap.com.br/',INSTA='https://www.instagram.com/impercap/';
+const APP_VER='2.2',REPO='ImpercapSaunas01/rota-certa',SITE='https://impercap.com.br/',INSTA='https://www.instagram.com/impercap/';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -514,6 +516,18 @@ hDone:['entregas','deliveries','entregas'],hFail:['não entregues','not delivere
 colDay:['Dia','Day','Día'],colDone:['Entr.','Deliv.','Entr.'],colFail:['Falhas','Failed','Fallas'],colKm:['km','km','km'],colEarn:['Ganho','Earned','Ganancia'],
 wkTot:['Semana: {d} entregas · {k} · {e}','Week: {d} deliveries · {k} · {e}','Semana: {d} entregas · {k} · {e}'],
 noHist:['Ainda sem registros. Eles aparecem quando você marca entregas.','No records yet. They appear as you mark deliveries.','Aún sin registros. Aparecen al marcar entregas.'],
+offH:['Mapa sem internet','Offline map','Mapa sin conexión'],
+offMap:['Salvar o mapa da rota para usar sem internet','Save the route map for offline use','Guardar el mapa de la ruta para usar sin internet'],
+offKm:['Margem ao redor da rota (km)','Margin around the route (km)','Margen alrededor de la ruta (km)'],
+offNow:['Baixar mapa da rota agora','Download route map now','Descargar mapa de la ruta ahora'],
+offClr:['Apagar mapa salvo','Delete saved map','Borrar mapa guardado'],
+offDl:['Salvando o mapa da rota para usar sem internet… {a}/{b}','Saving the route map for offline use… {a}/{b}','Guardando el mapa de la ruta… {a}/{b}'],
+offOk:['Mapa da rota salvo para usar sem internet · {h}','Route map saved for offline use · {h}','Mapa de la ruta guardado para usar sin internet · {h}'],
+offPart:['Parte do mapa não foi salva (sem sinal). Em Configurações, toque em “Baixar mapa da rota agora” quando tiver internet.','Part of the map was not saved (no signal). In Settings, tap “Download route map now” when online.','Parte del mapa no se guardó (sin señal). En Configuración, toca “Descargar mapa de la ruta ahora” con internet.'],
+offNoCov:['Mapa sem internet ainda não disponível para esta região. O mapa online continua funcionando.','Offline map not yet available for this area. The online map still works.','Mapa sin conexión aún no disponible en esta región. El mapa en línea sigue funcionando.'],
+offWeb:['O mapa sem internet funciona no app Android.','The offline map works in the Android app.','El mapa sin conexión funciona en la app Android.'],
+offSaved:['Mapa da rota salvo para usar sem internet','Route map saved for offline use','Mapa de la ruta guardado para usar sin internet'],
+offCleared:['Mapa salvo apagado','Saved map deleted','Mapa guardado borrado'],
 noPhotos:['Nenhuma foto hoje. Use FOTO no modo entregador.','No photos today. Use PHOTO in rider mode.','Sin fotos hoy. Usa FOTO en el modo repartidor.']
 };
 const HELP=[
@@ -521,6 +535,7 @@ const HELP=[
  ['Etiquetas e código do pacote','Toque em Escanear QR Code e fotografe a etiqueta. Se ela tiver só o código, o app pede o endereço. O código fica entre colchetes, ex.: [BR123456789]. No modo Confirmar entrega, escanear dá baixa no pacote.'],
  ['Prioridade','Comece a linha com ! para que essa parada seja entregue primeiro.'],
  ['Calcular a rota','Toque em Calcular melhor rota. Com internet, a ordem considera as ruas de verdade e o tempo previsto fica mais realista; sem internet, o app usa distância em linha reta e CEP. Você pode reordenar com as setas.'],
+ ['Mapa sem internet','Ao calcular a rota, o app salva no celular o mapa da área das paradas com uma margem de sobra (3 km, ajustável em Configurações). Se o sinal cair, o mapa continua aparecendo. Ao recalcular a rota, o mapa novo substitui o anterior. Por enquanto cobre o estado de São Paulo; a navegação curva a curva continua no Google Maps ou no Waze.'],
  ['Modo entregador','Na aba Entregar: botões grandes, sua velocidade, o limite da via e alerta de radar. ENTREGUE conclui a parada, FOTO salva a comprovação com data, hora e local, NÃO ENTREGUE registra o motivo e manda a parada para o fim.'],
  ['Comandos de voz','Toque em FALAR ou ligue a escuta contínua e diga: entregue, próxima, anterior, navegar, repetir, velocidade, ausente ou emergência.'],
  ['SOS','Segure o botão SOS por 2 segundos ou diga “emergência”. Em 5 segundos o WhatsApp abre com sua localização para o contato cadastrado; também há botões para ligar 190, 192 e 193.'],
@@ -530,6 +545,7 @@ const HELP=[
  ['Labels and package code','Tap Scan QR code and photograph the label. If it only has a code, the app asks for the address. The code goes in brackets, e.g. [BR123456789]. In Confirm delivery mode, scanning marks the package delivered.'],
  ['Priority','Start a line with ! to deliver that stop first.'],
  ['Calculating the route','Tap Calculate best route. With internet, the order uses real streets and the time estimate is more realistic; offline, the app uses straight-line distance and postal codes. You can reorder with the arrows.'],
+ ['Offline map','When you calculate the route, the app saves the map of the stops area plus a spare margin (3 km, adjustable in Settings). If the signal drops, the map keeps showing. Recalculating replaces the saved map. For now it covers São Paulo state; turn-by-turn navigation stays in Google Maps or Waze.'],
  ['Rider mode','In the Deliver tab: big buttons, your speed, the road speed limit and speed camera alerts. DELIVERED completes the stop, PHOTO saves proof with date, time and place, NOT DELIVERED logs the reason and moves the stop to the end.'],
  ['Voice commands','Tap SPEAK or turn on hands-free listening and say: delivered, next, previous, navigate, repeat, speed, absent or emergency.'],
  ['SOS','Hold the SOS button for 2 seconds or say “emergency”. After 5 seconds WhatsApp opens with your location for your contact; there are also buttons to call emergency numbers.'],
@@ -539,6 +555,7 @@ const HELP=[
  ['Etiquetas y código del paquete','Toca Escanear código QR y fotografía la etiqueta. Si solo tiene el código, la app pide la dirección. El código va entre corchetes, ej.: [BR123456789]. En el modo Confirmar entrega, escanear da por entregado el paquete.'],
  ['Prioridad','Empieza la línea con ! para entregar esa parada primero.'],
  ['Calcular la ruta','Toca Calcular mejor ruta. Con internet, el orden usa las calles reales y el tiempo es más realista; sin internet, usa distancia en línea recta y código postal. Puedes reordenar con las flechas.'],
+ ['Mapa sin conexión','Al calcular la ruta, la app guarda en el celular el mapa del área de las paradas con un margen extra (3 km, ajustable en Configuración). Si se cae la señal, el mapa sigue apareciendo. Al recalcular, el mapa nuevo reemplaza al anterior. Por ahora cubre el estado de São Paulo; la navegación paso a paso sigue en Google Maps o Waze.'],
  ['Modo repartidor','En la pestaña Entregar: botones grandes, tu velocidad, el límite de la vía y avisos de radar. ENTREGADO completa la parada, FOTO guarda el comprobante con fecha, hora y lugar, NO ENTREGADO registra el motivo y manda la parada al final.'],
  ['Comandos de voz','Toca HABLAR o activa la escucha continua y di: entregado, siguiente, anterior, navegar, repetir, velocidad, ausente o emergencia.'],
  ['SOS','Mantén el botón SOS 2 segundos o di “emergencia”. En 5 segundos se abre WhatsApp con tu ubicación para tu contacto; también hay botones para llamar a emergencias.'],
@@ -573,7 +590,7 @@ Rua Capote Valente, 210 - Pinheiros, 05409-000
 Rua Oscar Freire, 2100 - Pinheiros, 05409-011`;
 const SPEED={moto:25,carro:18,bike:14},ROAD=1.35;
 let st={text:'',start:'',route:[],startPt:null,orig:0,done:{},fail:{},real:null,geo:null};
-let C={lang:null,city:null,mode:'moto',stopMin:2,ret:false,nav:'gmaps',autoGeo:true,realRt:true,aRadar:true,aSpeed:true,aVib:true,tol:7,sosName:'',sosPhone:'',theme:'auto',pay:0,cur:'R$',updDay:''};
+let C={lang:null,city:null,mode:'moto',stopMin:2,ret:false,nav:'gmaps',autoGeo:true,realRt:true,aRadar:true,aSpeed:true,aVib:true,tol:7,sosName:'',sosPhone:'',theme:'auto',pay:0,cur:'R$',updDay:'',offMap:true,offKm:3};
 let H={ev:[],km:{}},gcache={};
 const load=(k,d)=>{try{const s=JSON.parse(localStorage.getItem(k));if(s)return s}catch(e){}return d};
 Object.assign(st,load(KEY,{}));Object.assign(C,load(CKEY,{}));Object.assign(H,load(HKEY,{}));gcache=load('rota-certa-geo',{});
@@ -736,6 +753,7 @@ async function calc(){
   save();render();
   msg.textContent=offline?t('offline'):failed?t('geoFail',{n:failed}):'';
   toast(t('toastCalc',{n:st.route.length}));
+  saveOffline(false);
 }
 
 // ---------- Links e formatos ----------
@@ -790,34 +808,112 @@ function render(){
   if(!$('#drv').hidden)drvRender();
 }
 
-// ---------- Mapa ----------
-let lmap=null,llayer=null,tilesOk=false,tilesBad=false,fitted='';
-function initMap(){
-  if(!window.L||lmap)return;
-  try{
-    lmap=L.map('lmap',{zoomControl:false,attributionControl:true}).setView(C.city&&C.city.lat!=null?[C.city.lat,C.city.lng]:[-23.56,-46.69],12);
-    L.control.zoom({position:'topright'}).addTo(lmap);
-    const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(lmap);
-    tl.on('tileload',()=>{tilesOk=true});
-    tl.on('tileerror',()=>{if(!tilesOk&&!tilesBad){tilesBad=true;drawMap()}});
-    llayer=L.layerGroup().addTo(lmap);
-  }catch(e){lmap=null}
+// ---------- Mapa: MapLibre + mapa próprio (salvo no celular para usar sem internet) ----------
+const MAPS=[{id:'sp',bbox:[-53.11,-25.31,-44.16,-19.78],url:'https://github.com/'+REPO+'/releases/download/mapa-sp/sp.pmtiles'}];
+const FONT='Noto Sans Regular',GLYPH='https://protomaps.github.io/basemaps-assets/fonts/';
+const RC_LAYERS=['earth','park','water','bld','rd-min','rd-maj','rd-hw','rd-lbl','pl-lbl'];
+let libs=null,PM=null,PMid='',map=null,mapReady=false,mapFail=false,tilesOk=false,tilesBad=false,errN=0,fitted='',markers=[],protoOK=false;
+function ldScript(local,cdn){return new Promise(r=>{const add=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=()=>r(true);e.onerror=next;document.head.appendChild(e)};add(local,()=>add(cdn,()=>r(false)))})}
+function loadLibs(){if(!libs)libs=Promise.all([ldScript('lib/maplibre-gl.js','https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'),ldScript('lib/pmtiles.js','https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js')]);return libs}
+const vecOK=()=>!!(NATIVE&&NATIVE.fetchRange&&window.pmtiles);
+const inB=(lat,lng,b)=>lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3];
+const covFor=(lat,lng)=>MAPS.find(m=>inB(lat,lng,m.bbox));
+// leitura de faixas do arquivo de mapa pelo app Android (evita bloqueio de CORS do GitHub)
+const RNG={};let rid=0;
+window.__rng=function(id,b64,err){const p=RNG[id];if(!p)return;delete RNG[id];if(err||b64==null){p.rej(new Error(err||'rng'));return}const x=atob(b64),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);p.res({data:u.buffer})};
+class NativeSrc{constructor(u){this.u=u}getKey(){return this.u}getBytes(o,l){return new Promise((res,rej)=>{const id='r'+(++rid);RNG[id]={res,rej};try{NATIVE.fetchRange(id,this.u,o,l)}catch(e){delete RNG[id];rej(e)}})}}
+function pmFor(m){if(!m||!vecOK())return null;if(PM&&PMid===m.id)return PM;PMid=m.id;PM=new pmtiles.PMTiles(new NativeSrc(m.url));return PM}
+// partes do mapa guardadas no celular (IndexedDB)
+async function tget(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('tiles').objectStore('tiles').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)})}catch(e){return undefined}}
+async function tput(k,v){try{const d=await idb();await new Promise(r=>{const tx=d.transaction('tiles','readwrite');tx.objectStore('tiles').put(v,k);tx.oncomplete=r;tx.onerror=r})}catch(e){}}
+async function tkeys(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('tiles').objectStore('tiles').getAllKeys();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}catch(e){return[]}}
+async function tdel(keys){if(!keys.length)return;try{const d=await idb();await new Promise(r=>{const tx=d.transaction('tiles','readwrite'),os=tx.objectStore('tiles');keys.forEach(k=>os.delete(k));tx.oncomplete=r;tx.onerror=r})}catch(e){}}
+const lng2x=(lng,z)=>Math.floor((lng+180)/360*2**z);
+const lat2y=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
+const x2lng=(x,z)=>x/2**z*360-180;
+const y2lat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
+const tileHit=(z,x,y,b)=>x2lng(x,z)<=b[2]&&x2lng(x+1,z)>=b[0]&&y2lat(y+1,z)<=b[3]&&y2lat(y,z)>=b[1];
+function registerProtocols(){
+  if(protoOK||!window.maplibregl)return;protoOK=true;
+  maplibregl.addProtocol('rc',async p=>{
+    const [z,x,y]=p.url.replace('rc://','').split('/').map(Number),k=z+'/'+x+'/'+y;
+    let v=await tget(k);
+    if(v===undefined){const m=MAPS.find(mm=>tileHit(z,x,y,mm.bbox)),pm=pmFor(m);v=new ArrayBuffer(0);
+      if(pm){try{const r=await pm.getZxy(z,x,y);if(r&&r.data){v=r.data;tput(k,v)}}catch(e){}}}
+    return{data:v};
+  });
+  maplibregl.addProtocol('rcg',async p=>{
+    const path=decodeURIComponent(p.url.replace('rcg://','')),k='g/'+path;let v=await tget(k);
+    if(v===undefined){v=new ArrayBuffer(0);try{const r=await fetch(GLYPH+path.split('/').map(encodeURIComponent).join('/')+'.pbf');if(r.ok){v=await r.arrayBuffer();tput(k,v)}}catch(e){}}
+    return{data:v};
+  });
 }
+function isDark(){const th=document.documentElement.dataset.theme;return th==='dark'||(!th&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function mapStyle(){
+  const c=isDark()?{bg:'#0f151c',earth:'#18212b',water:'#123049',park:'#173222',bld:'#232e3a',minor:'#334252',major:'#56677a',hw:'#9a7a1e',txt:'#d5dde5',halo:'#0f151c'}
+                  :{bg:'#e9edf1',earth:'#f3f1ec',water:'#a9d3ea',park:'#d3e8cd',bld:'#e0dad1',minor:'#ffffff',major:'#ffe39a',hw:'#ffc21a',txt:'#2b3540',halo:'#ffffff'};
+  const w=(a,b,c2)=>['interpolate',['exponential',1.6],['zoom'],a[0],a[1],b[0],b[1],c2[0],c2[1]];
+  const src={type:'vector',tiles:['rc://{z}/{x}/{y}'],minzoom:0,maxzoom:14,attribution:'© OpenStreetMap · Protomaps'};
+  return{version:8,glyphs:'rcg://{fontstack}/{range}',
+    sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap'},rc:src},
+    layers:[
+      {id:'bg',type:'background',paint:{'background-color':c.bg}},
+      {id:'osm',type:'raster',source:'osm',layout:{visibility:'none'}},
+      {id:'earth',type:'fill',source:'rc','source-layer':'earth',paint:{'fill-color':c.earth}},
+      {id:'park',type:'fill',source:'rc','source-layer':'landuse',filter:['in',['get','kind'],['literal',['park','forest','wood','grass','nature_reserve','garden','golf_course','cemetery','recreation_ground']]],paint:{'fill-color':c.park}},
+      {id:'water',type:'fill',source:'rc','source-layer':'water',paint:{'fill-color':c.water}},
+      {id:'bld',type:'fill',source:'rc','source-layer':'buildings',minzoom:14,paint:{'fill-color':c.bld}},
+      {id:'rd-min',type:'line',source:'rc','source-layer':'roads',filter:['!',['in',['get','kind'],['literal',['highway','major_road']]]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c.minor,'line-width':w([12,.6],[15,3],[18,12])}},
+      {id:'rd-maj',type:'line',source:'rc','source-layer':'roads',filter:['==',['get','kind'],'major_road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c.major,'line-width':w([8,.6],[15,5],[18,18])}},
+      {id:'rd-hw',type:'line',source:'rc','source-layer':'roads',filter:['==',['get','kind'],'highway'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c.hw,'line-width':w([6,.8],[15,6],[18,20])}},
+      {id:'rd-lbl',type:'symbol',source:'rc','source-layer':'roads',minzoom:13,layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':[FONT],'text-size':12},paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':1.5}},
+      {id:'pl-lbl',type:'symbol',source:'rc','source-layer':'places',layout:{'text-field':['get','name'],'text-font':[FONT],'text-size':['interpolate',['linear'],['zoom'],8,11,14,15]},paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':1.5}}
+    ]};
+}
+function setMode(){
+  if(!mapReady)return;const c=map.getCenter(),vec=vecOK()&&!!covFor(c.lat,c.lng),vis=v=>v?'visible':'none';
+  try{map.setLayoutProperty('osm','visibility',vis(!vec));RC_LAYERS.forEach(id=>map.setLayoutProperty(id,'visibility',vis(vec)))}catch(e){}
+}
+async function initMap(){
+  if(map||mapFail)return;mapFail=null;
+  const ok=await loadLibs();
+  if(!window.maplibregl||!ok[0]){mapFail=true;drawMap();return}
+  try{
+    registerProtocols();
+    const c0=C.city&&C.city.lat!=null?[C.city.lng,C.city.lat]:[-46.69,-23.56];
+    map=new maplibregl.Map({container:'lmap',style:mapStyle(),center:c0,zoom:12,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+    map.on('load',()=>{
+      map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+      map.addLayer({id:'route-o',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':9,'line-opacity':.9}});
+      map.addLayer({id:'route',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#0b8a6b','line-width':5.5}});
+      mapReady=true;setMode();drawMap();
+    });
+    map.on('moveend',setMode);
+    map.on('data',e=>{if(e.dataType==='source'&&e.tile)tilesOk=true});
+    map.on('error',()=>{errN++;if(!tilesOk&&errN>3&&!tilesBad){tilesBad=true;drawMap()}});
+  }catch(e){map=null;mapFail=true;drawMap()}
+}
+function resetMap(){if(map){try{map.remove()}catch(e){}}map=null;mapReady=false;mapFail=false;tilesOk=false;tilesBad=false;errN=0;fitted='';markers=[];if(tab==='mapa')drawMap()}
+function pinEl(cls,txt,title){const e=document.createElement('div');e.className='pin'+cls;e.textContent=txt;if(title)e.title=title;return e}
 function drawMap(){
-  initMap();
   const pts=st.route.map((s,i)=>({...s,i})).filter(s=>s.lat!=null);
-  const useL=lmap&&!tilesBad,note=$('#mapNote');
-  $('#lmap').style.visibility=useL?'visible':'hidden';$('#smap').toggleAttribute('hidden',!!useL);
-  note.hidden=!(!pts.length||!useL);note.textContent=!pts.length?t('mapEmpty'):t('mapSch');
+  if(!map&&mapFail===false){initMap()}
+  const useL=!!map&&!tilesBad&&mapFail!==true,note=$('#mapNote');
+  $('#lmap').style.visibility=useL?'visible':'hidden';$('#smap').toggleAttribute('hidden',useL);
+  note.hidden=!(!pts.length||(!useL&&mapFail!==null));note.textContent=!pts.length?t('mapEmpty'):t('mapSch');
   if(useL){
-    llayer.clearLayers();
+    if(!mapReady)return;
+    markers.forEach(m=>m.remove());markers=[];
+    const P=routePts(),line=st.geo&&st.geo.length>1?st.geo:P.map(p=>[p.lat,p.lng]);
+    map.getSource('route').setData({type:'FeatureCollection',features:line.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line.map(q=>[q[1],q[0]])}}]:[]});
     if(!pts.length)return;
-    const P=routePts().map(p=>[p.lat,p.lng]),line=st.geo&&st.geo.length>1?st.geo:P;
-    L.polyline(line,{color:'#0b8a6b',weight:6,opacity:.9}).addTo(llayer);
-    if(st.startPt)L.marker([st.startPt.lat,st.startPt.lng],{icon:L.divIcon({className:'pin st',html:'S',iconSize:[28,28]})}).addTo(llayer);
-    pts.forEach(s=>L.marker([s.lat,s.lng],{icon:L.divIcon({className:'pin'+(st.done[s.k]?' dn':st.fail[s.k]?' fl':''),html:String(s.i+1),iconSize:[28,28]})}).bindPopup(esc(s.addr)).addTo(llayer));
-    const sig=P.map(p=>p.join()).join(';');
-    setTimeout(()=>{lmap.invalidateSize();if(sig!==fitted){fitted=sig;lmap.fitBounds(P,{padding:[40,40],paddingBottomRight:[40,150],maxZoom:16})}},60);
+    if(st.startPt)markers.push(new maplibregl.Marker({element:pinEl(' st','S')}).setLngLat([st.startPt.lng,st.startPt.lat]).addTo(map));
+    pts.forEach(s=>markers.push(new maplibregl.Marker({element:pinEl(st.done[s.k]?' dn':st.fail[s.k]?' fl':'',String(s.i+1),s.addr)}).setLngLat([s.lng,s.lat]).addTo(map)));
+    const sig=P.map(p=>p.lat+','+p.lng).join(';');
+    map.resize();
+    if(sig!==fitted){fitted=sig;const la=P.map(p=>p.lat),ln=P.map(p=>p.lng);
+      try{map.fitBounds([[Math.min(...ln),Math.min(...la)],[Math.max(...ln),Math.max(...la)]],{padding:{top:50,left:40,right:40,bottom:170},maxZoom:16,duration:0})}catch(e){}}
     return;
   }
   const svg=$('#smap'),W=svg.clientWidth,Hh=svg.clientHeight-130;if(!W||!pts.length){svg.innerHTML='';return}
@@ -828,6 +924,41 @@ function drawMap(){
   const path=P.map((p,i)=>(i?'L':'M')+X(p).toFixed(1)+' '+Y(p).toFixed(1)).join(' ');
   svg.innerHTML=`<path d="${path}" fill="none" stroke="#10a37f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`+
    pts.map(s=>`<circle cx="${X(s)}" cy="${Y(s)}" r="13" fill="${st.done[s.k]?'#10a37f':st.fail[s.k]?'#c62828':'#ffcc29'}" stroke="#1b2430" stroke-width="2"/><text x="${X(s)}" y="${Y(s)+4.5}" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="12" fill="${st.done[s.k]||st.fail[s.k]?'#fff':'#1b2430'}">${s.i+1}</text>`).join('');
+}
+
+// ---------- Mapa da rota salvo no celular ----------
+let OFF={st:''},offBusy=false;
+function offTxt(){const o=OFF;if(o.st==='dl')return t('offDl',{a:o.a,b:o.b});if(o.st==='ok')return t('offOk',{h:new Date(o.t).toLocaleTimeString(LTAG[LI],{hour:'2-digit',minute:'2-digit'})});if(o.st==='part')return t('offPart');if(o.st==='nocov')return t('offNoCov');if(o.st==='web')return t('offWeb');return ''}
+function setOff(o){OFF=o;const tx=offTxt();['#offS1','#offS2','#offS3'].forEach(id=>{const e=$(id);if(e){e.textContent=tx;e.classList.toggle('ok',o.st==='ok')}})}
+async function initOff(){const m=await tget('meta');if(m&&m.done)setOff({st:'ok',t:m.t});if(st.route.length)setTimeout(()=>saveOffline(false),3500)}
+async function clearOffline(){const k=await tkeys();await tdel(k.filter(x=>x!=='meta'&&!String(x).startsWith('g/')));await tdel(['meta']);setOff({st:''});toast(t('offCleared'))}
+async function saveOffline(force){
+  if(!C.offMap&&!force)return;
+  const P=routePts();if(!P.length)return;
+  await loadLibs();
+  if(!vecOK()){setOff({st:'web'});return}
+  const m=Math.min(10,Math.max(1,+C.offKm||3)),la=P.map(p=>p.lat),ln=P.map(p=>p.lng),mid=(Math.min(...la)+Math.max(...la))/2,dx=m/(111.32*Math.cos(mid*Math.PI/180)),dy=m/110.57;
+  const b=[Math.min(...ln)-dx,Math.min(...la)-dy,Math.max(...ln)+dx,Math.max(...la)+dy];
+  const mp=MAPS.find(x=>b[0]<x.bbox[2]&&b[2]>x.bbox[0]&&b[1]<x.bbox[3]&&b[3]>x.bbox[1]);
+  if(!mp){setOff({st:'nocov'});return}
+  const sig=b.map(v=>v.toFixed(3)).join(','),meta=await tget('meta');
+  if(!force&&meta&&meta.sig===sig&&meta.done){setOff({st:'ok',t:meta.t});return}
+  if(offBusy)return;offBusy=true;
+  let zmax=14,keys=[];
+  for(;;){keys=[];for(let z=6;z<=zmax;z++){const x0=lng2x(b[0],z),x1=lng2x(b[2],z),y0=lat2y(b[3],z),y1=lat2y(b[1],z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)keys.push(z+'/'+x+'/'+y)}if(keys.length<=3000||zmax<=12)break;zmax--}
+  const have=new Set(await tkeys()),need=keys.filter(k=>!have.has(k)),pm=pmFor(mp);
+  let done=0,fail=0;setOff({st:'dl',a:0,b:need.length});
+  const q=need.slice();
+  const worker=async()=>{while(q.length){const k=q.shift(),[z,x,y]=k.split('/').map(Number);
+    try{const r=await pm.getZxy(z,x,y);await tput(k,r&&r.data?r.data:new ArrayBuffer(0))}catch(e){fail++}
+    done++;if(done%8===0||done===need.length)setOff({st:'dl',a:done,b:need.length})}};
+  try{await Promise.all([0,1,2,3,4,5].map(worker))}catch(e){}
+  for(const r of['0-255','256-511','8192-8447']){const k='g/'+FONT+'/'+r;if(!have.has(k)){try{const res=await fetch(GLYPH+encodeURIComponent(FONT)+'/'+r+'.pbf');if(res.ok)await tput(k,await res.arrayBuffer())}catch(e){}}}
+  const keep=new Set(keys);await tdel([...have].filter(k=>/^\d+\//.test(k)&&!keep.has(k)));
+  const ok=fail===0,now=Date.now();await tput('meta',{sig,done:ok,t:now,n:keys.length,km:m});
+  offBusy=false;setOff(ok?{st:'ok',t:now}:{st:'part'});
+  if(ok)toast(t('offSaved'));
+  if(map&&tab==='mapa'){try{map.style.sourceCaches&&map.triggerRepaint()}catch(e){}}
 }
 
 // ---------- Histórico (tela) ----------
@@ -892,7 +1023,7 @@ function cityStep(b,done,inOnb){
   <p class="hint" id="cM" role="status"></p><ul class="res" id="cR"></ul>
   <div class="sbar">${inOnb?`<button class="btn" type="button" id="cB">${esc(t('back'))}</button>`:''}<button class="btn" type="button" id="cN">${esc(t('saveName'))}</button><button class="btn" type="button" id="cK">${esc(t('skip'))}</button></div>`;
   if(!inOnb)$('#modX2').addEventListener('click',done);
-  const pick=c=>{C.city=c;saveC();if(lmap&&c.lat!=null)lmap.setView([c.lat,c.lng],12);render();done()};
+  const pick=c=>{C.city=c;saveC();if(map&&c.lat!=null)map.jumpTo({center:[c.lng,c.lat],zoom:12});render();done()};
   const fromHit=h=>{const a=h.address||{};return{name:a.city||a.town||a.village||a.municipality||h.name||h.display_name.split(',')[0],full:h.display_name,lat:+h.lat,lng:+h.lon,cc:(a.country_code||'').toLowerCase()}};
   const go=async()=>{const q=$('#cQ').value.trim();if(!q)return;$('#cM').textContent='…';$('#cR').innerHTML='';
     try{const r=await nom('search',{q,limit:6,addressdetails:1});
@@ -929,6 +1060,10 @@ function openCfg(){
   <div><label for="sPay">${esc(t('pay'))}</label><input type="number" id="sPay" min="0" step="0.01" inputmode="decimal" value="${C.pay}"></div>
   <div style="flex:0 1 90px"><label for="sCur">${esc(t('cur'))}</label><input type="text" id="sCur" maxlength="4" value="${esc(C.cur)}"></div></div>
   ${ck('sRet','ret')}${ck('sGeo','autoGeo')}${ck('sReal','realRt')}
+  <h3>${esc(t('offH'))}</h3>${ck('sOff','offMap')}
+  <label for="sOffKm">${esc(t('offKm'))}</label><input type="number" id="sOffKm" min="1" max="10" value="${C.offKm}">
+  <div class="tools"><button class="btn sm" type="button" id="sOffNow">${esc(t('offNow'))}</button><button class="btn sm" type="button" id="sOffClr">${esc(t('offClr'))}</button></div>
+  <p class="hint" id="offS3">${esc(offTxt())}</p>
   <h3>${esc(t('alertsH'))}</h3>${ck('sRad','aRadar')}${ck('sSpd','aSpeed')}${ck('sVib','aVib')}
   <label for="sTol">${esc(t('tol'))}</label><input type="number" id="sTol" min="0" max="30" value="${C.tol}">
   <h3>${esc(t('sosH'))}</h3>
@@ -939,13 +1074,16 @@ function openCfg(){
   <div class="foot" style="padding-top:14px">${$('#foot1').innerHTML}</div>`,b=>{
     const segOn=(id,fn)=>b.querySelectorAll('#'+id+' [data-v]').forEach(x=>x.addEventListener('click',()=>{b.querySelectorAll('#'+id+' [data-v]').forEach(y=>y.setAttribute('aria-pressed',y===x));fn(x.dataset.v)}));
     segOn('sL',v=>{LI=+v;C.lang=LCODE[LI];saveC();applyLang();render();openCfg()});
-    segOn('sTh',v=>{C.theme=v;saveC();applyTheme()});
+    segOn('sTh',v=>{C.theme=v;saveC();applyTheme();resetMap()});
     segOn('sV',v=>{C.mode=v;saveC();render()});
     segOn('sNav',v=>{C.nav=v;saveC();render()});
     const bind=(id,k,f)=>$('#'+id).addEventListener('change',e=>{C[k]=f(e.target);saveC();render()});
     bind('sMin','stopMin',e=>Math.max(0,+e.value||0));bind('sTol','tol',e=>Math.max(0,+e.value||0));bind('sPay','pay',e=>Math.max(0,+e.value||0));bind('sCur','cur',e=>e.value.trim());
     bind('sRet','ret',e=>e.checked);bind('sGeo','autoGeo',e=>e.checked);bind('sReal','realRt',e=>e.checked);bind('sRad','aRadar',e=>e.checked);bind('sSpd','aSpeed',e=>e.checked);bind('sVib','aVib',e=>e.checked);
     bind('sN','sosName',e=>e.value.trim());bind('sP','sosPhone',e=>e.value.trim());
+    bind('sOff','offMap',e=>e.checked);bind('sOffKm','offKm',e=>Math.min(10,Math.max(1,+e.value||3)));
+    $('#sOffNow').addEventListener('click',()=>saveOffline(true));
+    $('#sOffClr').addEventListener('click',clearOffline);
     $('#sCity').addEventListener('click',()=>cityStep($('#modB'),()=>openCfg(),false));
     $('#sHelp').addEventListener('click',()=>openHelp(-1));
     $('#sUpd').addEventListener('click',()=>checkUpd(true));
@@ -1011,7 +1149,7 @@ function openFail(){
 }
 // Foto de comprovação
 let dbp=null;
-function idb(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('rotacerta',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
+function idb(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('rotacerta',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('fotos'))d.createObjectStore('fotos',{keyPath:'id'});if(!d.objectStoreNames.contains('tiles'))d.createObjectStore('tiles')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
 async function putFoto(o){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction('fotos','readwrite');tx.objectStore('fotos').put(o);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function allFotos(){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('fotos').objectStore('fotos').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}
 async function cleanFotos(){try{const lim=Date.now()-30*864e5,d=await idb(),old=(await allFotos()).filter(p=>p.t<lim);if(!old.length)return;const tx=d.transaction('fotos','readwrite');old.forEach(p=>tx.objectStore('fotos').delete(p.id))}catch(e){}}
@@ -1235,7 +1373,7 @@ $('#dNext').addEventListener('click',()=>act('next'));
 $('#dPrev').addEventListener('click',()=>act('prev'));
 $('#dMic').addEventListener('click',()=>{if(listening)stopListen();else listen()});
 $('#dCont').addEventListener('change',e=>{if(e.target.checked)listen();else stopListen()});
-new ResizeObserver(()=>{if(tab==='mapa'){if(lmap)lmap.invalidateSize();if(tilesBad)drawMap()}}).observe($('#vMapa'));
+new ResizeObserver(()=>{if(tab==='mapa'){if(map)map.resize();if(tilesBad||mapFail)drawMap()}}).observe($('#vMapa'));
 
 // ---------- Início ----------
 applyLang();setMode('add');
@@ -1243,6 +1381,8 @@ if(!st.text){st.text=SAMPLE;st.start='-23.5617, -46.6906';$('#stops').value=SAMP
 setTimeout(()=>{$('#splash').classList.add('out');setTimeout(()=>$('#splash').remove(),400);if(!C.lang)onb(0)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:900);
 if(C.updDay!==dayKey())setTimeout(()=>checkUpd(false),4000);
 cleanFotos();
+ldScript('lib/jsQR.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+initOff();
 }
 </script>
 </body>
