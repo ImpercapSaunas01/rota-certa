@@ -25,6 +25,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Bibliotecas do mapa (funcionam sem internet)
+        run: |
+          mkdir -p app/src/main/assets/lib
+          curl -fsSL -o app/src/main/assets/lib/maplibre-gl.js https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js
+          curl -fsSL -o app/src/main/assets/lib/maplibre-gl.css https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css
+          curl -fsSL -o app/src/main/assets/lib/pmtiles.js https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js
+          curl -fsSL -o app/src/main/assets/lib/jsQR.js https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js
+          ls -la app/src/main/assets/lib
+
       - name: Compilar APK
         run: gradle assembleDebug --no-daemon
 

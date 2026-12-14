@@ -1,0 +1,45 @@
+name: Gerar mapa offline (Estado de SP)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/mapa.yml'
+  schedule:
+    - cron: '17 6 3 * *'
+
+permissions:
+  contents: write
+
+jobs:
+  mapa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ferramenta pmtiles
+        run: |
+          URL=$(curl -s https://api.github.com/repos/protomaps/go-pmtiles/releases/latest | jq -r '.assets[] | select(.name | test("Linux_x86_64.tar.gz$")) | .browser_download_url')
+          echo "$URL"
+          curl -fsSL "$URL" | tar xz
+          ./pmtiles version
+
+      - name: Recortar o estado de Sao Paulo
+        run: |
+          D=""
+          for i in $(seq 0 30); do
+            C=$(date -u -d "-$i day" +%Y%m%d)
+            if curl -sfI "https://build.protomaps.com/$C.pmtiles" > /dev/null; then D=$C; break; fi
+          done
+          test -n "$D"
+          echo "Mapa base: $D"
+          ./pmtiles extract "https://build.protomaps.com/$D.pmtiles" sp.pmtiles --bbox=-53.11,-25.31,-44.16,-19.78 --maxzoom=14
+          ls -la sp.pmtiles
+          test $(stat -c%s sp.pmtiles) -lt 2000000000
+
+      - name: Publicar mapa
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mapa-sp
+          name: Mapa offline - Estado de Sao Paulo
+          body: Arquivo de mapa que o Rota Certa usa para salvar no celular a area da rota. Dados (c) colaboradores do OpenStreetMap; mapa base Protomaps.
+          files: sp.pmtiles
+          make_latest: false
