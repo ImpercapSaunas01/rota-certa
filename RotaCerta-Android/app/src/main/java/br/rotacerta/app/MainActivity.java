@@ -30,8 +30,14 @@ import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -58,6 +64,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private SpeechRecognizer recognizer;
     private String pendingListenLang;
+    private final ExecutorService rede = Executors.newFixedThreadPool(6);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -231,6 +238,20 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> iniciarEscuta(lang));
         }
 
+        /** Lê um trecho do arquivo de mapa hospedado (mapa offline) e devolve em base64. */
+        @JavascriptInterface
+        public void fetchRange(final String id, final String url, final double offset, final double length) {
+            rede.execute(() -> {
+                try {
+                    byte[] dados = baixarFaixa(url, (long) offset, (long) length);
+                    String b64 = android.util.Base64.encodeToString(dados, android.util.Base64.NO_WRAP);
+                    js("window.__rng&&window.__rng(" + JSONObject.quote(id) + "," + JSONObject.quote(b64) + ")");
+                } catch (Exception e) {
+                    js("window.__rng&&window.__rng(" + JSONObject.quote(id) + ",null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void stopListen() {
             runOnUiThread(() -> {
@@ -296,6 +317,52 @@ public class MainActivity extends Activity {
         }
     }
 
+    private byte[] baixarFaixa(String endereco, long inicio, long tamanho) throws IOException {
+        String atual = endereco;
+        for (int i = 0; i < 6; i++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(atual).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("Range", "bytes=" + inicio + "-" + (inicio + tamanho - 1));
+            c.setRequestProperty("User-Agent", "RotaCerta/2.2 (Impercap Saunas)");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String destino = c.getHeaderField("Location");
+                c.disconnect();
+                if (destino == null) throw new IOException("redirect sem destino");
+                atual = new URL(new URL(atual), destino).toString();
+                continue;
+            }
+            if (code != 206 && code != 200) {
+                c.disconnect();
+                throw new IOException("http " + code);
+            }
+            if (code == 200 && inicio > 0) {
+                c.disconnect();
+                throw new IOException("servidor sem suporte a faixas");
+            }
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+                if (out.size() >= tamanho) break;
+            }
+            in.close();
+            c.disconnect();
+            byte[] tudo = out.toByteArray();
+            if (tudo.length > tamanho) {
+                byte[] cortado = new byte[(int) tamanho];
+                System.arraycopy(tudo, 0, cortado, 0, (int) tamanho);
+                return cortado;
+            }
+            return tudo;
+        }
+        throw new IOException("muitos redirecionamentos");
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -354,6 +421,7 @@ public class MainActivity extends Activity {
         if (recognizer != null) {
             recognizer.destroy();
         }
+        rede.shutdownNow();
         super.onDestroy();
     }
 }
