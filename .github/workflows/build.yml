@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +21,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -29,7 +31,21 @@ jobs:
       - name: Renomear
         run: cp app/build/outputs/apk/debug/app-debug.apk RotaCerta.apk
 
+      - name: Versao
+        id: ver
+        run: echo "v=$(grep versionName app/build.gradle | sed -E "s/.*'(.*)'.*/\1/")" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v4
         with:
           name: RotaCerta-apk
           path: RotaCerta-Android/RotaCerta.apk
+
+      - name: Publicar versao para download
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: Rota Certa ${{ steps.ver.outputs.v }}
+          body: Baixe o arquivo RotaCerta.apk abaixo e instale no celular Android.
+          files: RotaCerta-Android/RotaCerta.apk
+          make_latest: true
