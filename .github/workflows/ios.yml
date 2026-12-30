@@ -1,0 +1,106 @@
+name: Gerar app iPhone
+
+on:
+  push:
+    paths:
+      - 'RotaCerta-Android/RotaCerta-iOS/**'
+      - 'RotaCerta-Android/app/src/main/assets/index.html'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    env:
+      TEM_APPLE: ${{ secrets.ASC_KEY_P8 != '' }}
+    defaults:
+      run:
+        working-directory: RotaCerta-Android/RotaCerta-iOS
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copiar o app (mesma tela do Android)
+        run: |
+          mkdir -p www/lib
+          cp ../app/src/main/assets/index.html www/index.html
+          curl -fsSL -o www/lib/maplibre-gl.js https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js
+          curl -fsSL -o www/lib/maplibre-gl.css https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css
+          curl -fsSL -o www/lib/pmtiles.js https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js
+          curl -fsSL -o www/lib/jsQR.js https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js
+          rm -f www/.keep
+          base64 --decode -i icone-1024.b64 -o RotaCerta/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          ls -la www www/lib
+
+      - name: Criar projeto Xcode
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      - name: Compilar para o simulador
+        run: |
+          set -o pipefail
+          xcodebuild -project RotaCerta.xcodeproj -scheme RotaCerta -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+
+      - name: Abrir no iPhone simulado e fotografar
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          phones=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          pref=[x for x in phones if 'Pro Max' in x['name']] or phones
+          print(pref[-1]['udid'])")
+          echo "Simulador: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/RotaCerta.app
+          xcrun simctl launch "$UDID" br.rotacerta.app
+          sleep 15
+          mkdir -p fotos
+          xcrun simctl io "$UDID" screenshot fotos/iphone-abertura.png
+          ls -la fotos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-simulador
+          path: RotaCerta-Android/RotaCerta-iOS/fotos
+
+      - name: Enviar para a App Store (TestFlight)
+        if: env.TEM_APPLE == 'true' && github.ref == 'refs/heads/main'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          xcodebuild -project RotaCerta.xcodeproj -scheme RotaCerta -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/RotaCerta.xcarchive archive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} $AUTH | tail -40
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/RotaCerta.xcarchive \
+            -exportOptionsPlist ExportOptions.plist -exportPath build/export $AUTH | tail -40
+          rm -f "$KEY"
