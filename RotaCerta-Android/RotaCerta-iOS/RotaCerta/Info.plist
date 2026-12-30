@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
+	<key>CFBundleLocalizations</key><array><string>pt-BR</string><string>en</string><string>es</string></array>
+	<key>CFBundleDisplayName</key><string>Rota Certa</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Asfalto</string></dict>
+	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key><false/>
+	<key>UIApplicationSupportsIndirectInputEvents</key><true/>
+	<key>NSLocationWhenInUseUsageDescription</key><string>O Rota Certa usa sua localização para começar a rota onde você está, mostrar sua posição no mapa e avisar sobre radares e limite de velocidade.</string>
+	<key>NSCameraUsageDescription</key><string>A câmera é usada para ler o QR Code das etiquetas e tirar a foto de comprovante da entrega.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Permite escolher uma foto de etiqueta ou de comprovante que já está no seu celular.</string>
+	<key>NSMicrophoneUsageDescription</key><string>O microfone é usado para os comandos de voz do modo entregador, para você não tirar a mão do guidão.</string>
+	<key>NSSpeechRecognitionUsageDescription</key><string>O reconhecimento de fala transforma seus comandos de voz (como "entregue" ou "próxima") em ações no app.</string>
+</dict>
+</plist>
