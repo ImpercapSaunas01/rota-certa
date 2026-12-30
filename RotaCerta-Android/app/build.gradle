@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'br.rotacerta.app'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'br.rotacerta.app'
         minSdk 24
-        targetSdk 34
-        versionCode 4
-        versionName '2.2'
+        targetSdk 36
+        versionCode 5
+        versionName '2.3'
     }
 
     // Chave fixa: as próximas versões instalam por cima, sem desinstalar.
@@ -22,6 +22,15 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Chave de envio para a Play Store: vem dos "secrets" do GitHub, nunca fica no repositorio.
+        if (System.getenv('UPLOAD_KEYSTORE')) {
+            upload {
+                storeFile file(System.getenv('UPLOAD_KEYSTORE'))
+                storePassword System.getenv('UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('UPLOAD_KEY_PASSWORD') ?: System.getenv('UPLOAD_STORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -30,6 +39,9 @@ android {
         }
         release {
             minifyEnabled false
+            if (System.getenv('UPLOAD_KEYSTORE')) {
+                signingConfig signingConfigs.upload
+            }
         }
     }
 
