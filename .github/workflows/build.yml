@@ -4,12 +4,18 @@ on:
   push:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TEM_CHAVE: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
     defaults:
       run:
         working-directory: RotaCerta-Android
@@ -23,7 +29,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.13'
 
       - name: Bibliotecas do mapa (funcionam sem internet)
         run: |
@@ -36,6 +42,24 @@ jobs:
 
       - name: Compilar APK
         run: gradle assembleDebug --no-daemon
+
+      - name: Pacote para a Play Store (AAB assinado)
+        if: env.TEM_CHAVE == 'true'
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+        run: |
+          echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          gradle bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab RotaCerta-playstore.aab
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        if: env.TEM_CHAVE == 'true'
+        with:
+          name: RotaCerta-playstore-aab
+          path: RotaCerta-Android/RotaCerta-playstore.aab
 
       - name: Renomear
         run: cp app/build/outputs/apk/debug/app-debug.apk RotaCerta.apk
