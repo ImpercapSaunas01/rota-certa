@@ -72,6 +72,18 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         setContentView(web);
 
+        // Android 15+ desenha atras das barras do sistema: afasta o conteudo delas e do teclado.
+        if (Build.VERSION.SDK_INT >= 30) {
+            web.setOnApplyWindowInsetsListener((v, ins) -> {
+                android.graphics.Insets b = ins.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout()
+                        | android.view.WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
+
         tts = new TextToSpeech(this, status -> ttsReady = (status == TextToSpeech.SUCCESS));
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
@@ -185,6 +197,12 @@ public class MainActivity extends Activity {
 
     /** Métodos chamados pelo JavaScript da página (window.RotaNative). */
     private class Ponte {
+        /** Versao de loja (release): a atualizacao vem pela Play Store. */
+        @JavascriptInterface
+        public boolean isStore() {
+            return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0;
+        }
+
         @JavascriptInterface
         public boolean isNative() {
             return true;
