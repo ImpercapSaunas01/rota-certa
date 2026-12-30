@@ -343,11 +343,13 @@ table.dt{width:100%;border-collapse:collapse;font-size:14px}
 
 <script>
 {
-const APP_VER='2.2',REPO='ImpercapSaunas01/rota-certa',SITE='https://impercap.com.br/',INSTA='https://www.instagram.com/impercap/';
+const APP_VER='2.3',REPO='ImpercapSaunas01/rota-certa',SITE='https://impercap.com.br/',INSTA='https://www.instagram.com/impercap/';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NATIVE=window.RotaNative||null;
+// Versao das lojas (Play Store / App Store): a atualizacao vem pela loja, nao pelo GitHub.
+const STORE=(()=>{try{return !!(NATIVE&&NATIVE.isStore&&NATIVE.isStore())}catch(e){return false}})();
 
 // ---------- Textos (pt / en / es) ----------
 const T={
@@ -481,7 +483,7 @@ gpsOk:['GPS ativo','GPS on','GPS activo'],
 gpsOff:['GPS indisponível: permita a localização','GPS unavailable: allow location','GPS no disponible: permite la ubicación'],
 radarB:['RADAR a {d} m{m}','CAMERA in {d} m{m}','RADAR a {d} m{m}'],
 noRoute:['Calcule a rota antes de entrar no modo entregador.','Calculate the route before entering rider mode.','Calcula la ruta antes de entrar al modo repartidor.'],
-voiceNA:['Comando de voz indisponível aqui. No app Android funciona.','Voice commands unavailable here. They work in the Android app.','Comandos de voz no disponibles aquí. Funcionan en la app Android.'],
+voiceNA:['Comando de voz indisponível aqui. No app instalado no celular funciona.','Voice commands unavailable here. They work in the app installed on your phone.','Comandos de voz no disponibles aquí. Funcionan en la app instalada en el celular.'],
 heard:['Ouvi: “{s}”','Heard: “{s}”','Oí: “{s}”'],
 notUnd:['Não entendi. Diga: entregue, próxima, anterior, navegar, repetir, velocidade, ausente ou emergência.','Didn’t get that. Say: delivered, next, previous, navigate, repeat, speed, absent or emergency.','No entendí. Di: entregado, siguiente, anterior, navegar, repetir, velocidad, ausente o emergencia.'],
 failT:['Por que não foi entregue?','Why wasn’t it delivered?','¿Por qué no se entregó?'],
@@ -525,7 +527,7 @@ offDl:['Salvando o mapa da rota para usar sem internet… {a}/{b}','Saving the r
 offOk:['Mapa da rota salvo para usar sem internet · {h}','Route map saved for offline use · {h}','Mapa de la ruta guardado para usar sin internet · {h}'],
 offPart:['Parte do mapa não foi salva (sem sinal). Em Configurações, toque em “Baixar mapa da rota agora” quando tiver internet.','Part of the map was not saved (no signal). In Settings, tap “Download route map now” when online.','Parte del mapa no se guardó (sin señal). En Configuración, toca “Descargar mapa de la ruta ahora” con internet.'],
 offNoCov:['Mapa sem internet ainda não disponível para esta região. O mapa online continua funcionando.','Offline map not yet available for this area. The online map still works.','Mapa sin conexión aún no disponible en esta región. El mapa en línea sigue funcionando.'],
-offWeb:['O mapa sem internet funciona no app Android.','The offline map works in the Android app.','El mapa sin conexión funciona en la app Android.'],
+offWeb:['O mapa sem internet funciona no app instalado no celular.','The offline map works in the app installed on your phone.','El mapa sin conexión funciona en la app instalada en el celular.'],
 offSaved:['Mapa da rota salvo para usar sem internet','Route map saved for offline use','Mapa de la ruta guardado para usar sin internet'],
 offCleared:['Mapa salvo apagado','Saved map deleted','Mapa guardado borrado'],
 noPhotos:['Nenhuma foto hoje. Use FOTO no modo entregador.','No photos today. Use PHOTO in rider mode.','Sin fotos hoy. Usa FOTO en el modo repartidor.']
@@ -1086,13 +1088,14 @@ function openCfg(){
     $('#sOffClr').addEventListener('click',clearOffline);
     $('#sCity').addEventListener('click',()=>cityStep($('#modB'),()=>openCfg(),false));
     $('#sHelp').addEventListener('click',()=>openHelp(-1));
-    $('#sUpd').addEventListener('click',()=>checkUpd(true));
+    if(STORE)$('#sUpd').remove();else $('#sUpd').addEventListener('click',()=>checkUpd(true));
   });
 }
 
 // ---------- Atualização ----------
 const cmpVer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function checkUpd(manual){
+  if(STORE)return;
   try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest');if(!r.ok)throw 0;const j=await r.json();
     const v=String(j.tag_name||'').replace(/^v/,''),a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name)),u=a?a.browser_download_url:j.html_url;
     C.updDay=dayKey();saveC();
@@ -1379,7 +1382,7 @@ new ResizeObserver(()=>{if(tab==='mapa'){if(map)map.resize();if(tilesBad||mapFai
 applyLang();setMode('add');
 if(!st.text){st.text=SAMPLE;st.start='-23.5617, -46.6906';$('#stops').value=SAMPLE;$('#start').value=st.start;calc()}else render();
 setTimeout(()=>{$('#splash').classList.add('out');setTimeout(()=>$('#splash').remove(),400);if(!C.lang)onb(0)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:900);
-if(C.updDay!==dayKey())setTimeout(()=>checkUpd(false),4000);
+if(!STORE&&C.updDay!==dayKey())setTimeout(()=>checkUpd(false),4000);
 cleanFotos();
 ldScript('lib/jsQR.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
 initOff();
